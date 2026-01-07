@@ -1,72 +1,104 @@
-A DoS attack that disconnects all devices from a target wifi network.
-* The network's password is not required
+# WiFi Deauthentication Tool (Repost)
+
+**Repost notice:**
+This repository is a repost of an earlier version that was removed. No new malicious intent is added here. The project is shared again for educational, testing, and defensive purposes only.
+
+## Overview
+
+This tool performs a WiFi deauthentication–based denial-of-service test that can temporarily disconnect devices from a target wireless access point.
+
+* The WiFi password is not required
 * Tested on Kali NetHunter
+* Intended for learning, research, and security testing only
 
+This project is meant to help understand how deauthentication attacks work so network owners can better defend against them.
 
-**IMPORTANT** </br>
-In some occasions, network APs might operate on both 5GHz and 2.4GHz under the same BSSID/SSID name. <br>
-In order to truly bring the AP down, I usually run simultaneously two de-authers using 2 network interfaces: one for 2.4GHz and one for 5GHz. </br>
-| Bandwidth | Channel range |
-|----------|---------------|
-| 2.4 GHz   | 1 <--> 14     |
-| 5 GHz     | 35 <--> 165   |
+## Important notes about dual-band networks
 
-## How it works
+Some access points operate on both **2.4 GHz** and **5 GHz** using the same SSID and BSSID.
+In those cases, affecting the entire network may require operating on both bands at the same time using separate interfaces.
 
-The program iterates over all possible channels, and by sniffing `802.11` packets it determines which access points are available. </br>
-After the attacker chooses a target access point to attack, the program:
-1. Continously sends spoofed deauthentication packets using broadcast mac address as the destination
-2. Starts sniffing for clients that are connected to the AP by filtering for certain 802.11 packet frames and sending spoofed deauthentication packets to those clients in addition to the broadcast address
+| Band    | Channel range |
+| ------- | ------------- |
+| 2.4 GHz | 1–14          |
+| 5 GHz   | 35–165        |
 
-Trying to make more functions so it works on all networks.
+## How it works (high level)
 
-# Usage
-#### Installing on the system
+The program scans supported WiFi channels and listens to `802.11` traffic to identify nearby access points.
+
+Once a target access point is selected, the tool:
+
+1. Sends spoofed deauthentication frames to the broadcast MAC address
+2. Listens for connected clients and sends deauthentication frames directly to them as well
+
+This demonstrates how unprotected management frames can be abused on poorly secured networks.
+
+Further improvements are planned to improve compatibility and detection across different network setups.
+
+## Usage
+
+### Install system-wide
+
 ```bash
-git clone https://github.com/zyphcore/Wifi-DeAuth.git
+git clone https://github.com/zyphcore/Wifi-Deauth-Attack.git
 cd wifi-deauth
 sudo pip3 install .
 sudo wifi-deauth -i <iface>
 ```
 
-#### Running without installing 
+### Run without installing
+
 ```bash
-git clone https://github.com/zyphcore/Wifi-DeAuth.git
+git clone https://github.com/zyphcore/Wifi-Deauth-Attack.git
 cd wifi-deauth
-sudo pip3 install -r requirements.txt # install requirements manually
+sudo pip3 install -r requirements.txt
 cd wifi_deauth
 sudo python3 wifi_deauth.py -i <iface>
 ```
 
-### Usage notes
-*  `<iface>` is the name of the network interface (i.e `wlan0` or `eth0`) that supports packet injection
-* `--deauth-all-channels` - try this option if the attack doesn't work 
-* `--autostart` is good for automation - first make sure that only 1 access point is found, you can use filters (bssid, ssid, channels, etc...) to ensure that
-* The initial iteration over all channels might take a minute or two (depends on how many bands the interface supports)
+## Usage notes
 
-### Optional arguments
-* `--deauth-all-channels` - send de-auth packets on all allowed channels (or all custom channels if `--channels` is set) iteratively, effective against access points that switch to a different channel as a protection mechanism
-* `--ssid <name>` - filter for a specific SSID by a case-insensitive substring (this should shorten the channel-scanning duration), whitespaces should be passed with an escape character (i.e -> `new\ york`)
-* `--bssid <addr>` - filter for a specific BSSID (the access point's MAC address), case in-sensitive
-* `--autostart` - start the de-auth loop automatically, works only when one access point is found
-* `--channels <ch1,ch2>` - scan for specific channels only, otherwise all supported channels will be scanned
-* `--clients <m_addr1,m_addr2>` - target only specific clients to disconnect from the AP, otherwise all connected clients will be targeted (note: using this option disables deauth broadcast)
-* `--debug` - enable debug prints
-* `--kill` (or run `sudo systemctl stop NetworkManager`) - kill NetworkManager service which might interfere with the attack
-* `--skip-monitormode` - enable monitor mode manually (otherwise the program does it automatically)
+* `<iface>` must support monitor mode and packet injection
+* Initial channel scanning may take some time depending on adapter support
+* Filtering by SSID, BSSID, or channel can significantly reduce scan time
+* Automation options should only be used when you fully understand the environment
 
-### Misc notes
-* Setting custom client mac addresses (`--clients`) is not suggested, as some clients might reconnect using a random MAC address which is different than the one set
-* Check `ifconfig` to find the interface nickname
-* Works for 2.4GHhz and 5Ghz
+## Optional arguments
 
-### Requirements
-* Linux OS
-* A network adapter that supports monitor mode and packet injection
-* Scapy library (listed in `requirements.txt`)
+* `--deauth-all-channels`
+* `--ssid <name>`
+* `--bssid <addr>`
+* `--autostart`
+* `--channels <ch1,ch2>`
+* `--clients <mac1,mac2>`
+* `--debug`
+* `--kill`
+* `--skip-monitormode`
 
-# Disclaimer
+## Additional notes
 
-This tool is only for testing and can only be used where strict consent has been given. Do not use it for illegal purposes! It is the end user’s responsibility to obey all applicable local, state and federal laws. I assume no liability and am not responsible for any misuse or damage caused by this tool and software.
+* Targeting specific client MAC addresses is not recommended due to MAC randomization
+* Interface names can be checked using `ifconfig`
+* Supports both 2.4 GHz and 5 GHz networks
+
+## Requirements
+
+* Linux-based operating system
+* Wireless adapter with monitor mode and packet injection support
+* Python with Scapy installed
+
+## Disclaimer
+
+This project is provided **strictly for educational, research, and authorized security testing purposes**.
+
+* **Only use this tool on networks you own or have explicit permission to test**
+* **Do not use this tool to disrupt networks you do not control**
+* **Do not use this tool for harassment, vandalism, or illegal activity**
+
+You are solely responsible for how you use this software.
+I take **no responsibility or liability** for misuse, damage, outages, or legal consequences resulting from the use of this project.
+
+If you use this tool in the wrong way, that is **entirely on you**.
 
 Distributed under the GNU License.
